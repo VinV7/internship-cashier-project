@@ -1,0 +1,26 @@
+{
+    "name": "mamasuka/backend",
+    "type": "project",
+    "authors": [
+        {
+            "name": "Albin von Ivandito-Versternberg",
+            "email": "alvin7ff@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "ramsey/uuid": "^4.9",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
