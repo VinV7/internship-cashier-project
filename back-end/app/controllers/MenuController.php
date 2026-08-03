@@ -3,30 +3,37 @@
 namespace App\Controllers;
 
 use App\Models\Menu;
-
 use Ramsey\Uuid\Uuid;
 
 class MenuController
 {
-    public function getMenu()
+    /**
+     * Get all menu 
+     * 
+     * Fetches all available menu inside of the database
+     * which then will be formatted into a JSON format compatible with the front-end
+     * and sends it to the front-end afterwards
+     * 
+     * @return void
+     * @throws PDOException if fails
+     */
+    public function getMenu() : void
     {
-        $rows = Menu::getAllMenu();
-
+        $rows  = Menu::getAllMenu();
         $foods = [];
 
         foreach ($rows as $row) {
-
-            $foodId = $row["food_id"];
+            $foodId   = $row["food_id"];
             $extrasId = $row["extras_id"];
 
             if (!isset($foods[$foodId])) {
                 $foods[$foodId] = [
-                    "id" => $foodId,
-                    "name" => $row["name"],
-                    "price" => (int) $row["price"],
+                    "id"       => $foodId,
+                    "name"     => $row["name"],
+                    "price"    => (int) $row["price"],
                     "foodtype" => $row["category"],
-                    "stock" => (int) $row["stock"],
-                    "extras" => []
+                    "stock"    => (int) $row["stock"],
+                    "extras"   => []
                 ];
             }
 
@@ -36,20 +43,20 @@ class MenuController
 
             if (!isset($foods[$foodId]["extras"][$extrasId])) {
                 $foods[$foodId]["extras"][$extrasId] = [
-                    "id" => $extrasId,
-                    "food_id" => $row["extras_food_id"],
-                    "title" => $row["title"],
+                    "id"         => $extrasId,
+                    "food_id"    => $row["extras_food_id"],
+                    "title"      => $row["title"],
                     "extrasType" => $row["type"],
-                    "items" => []
+                    "items"      => []
                 ];
             }
 
             if ($row["item_id"] !== null) {
                 $foods[$foodId]["extras"][$extrasId]["items"][] = [
-                    "id" => $row["item_id"],
+                    "id"        => $row["item_id"],
                     "extras_id" => $row["item_extras_id"],
-                    "label" => $row["label"],
-                    "price" => (int) $row["item_price"]
+                    "label"     => $row["label"],
+                    "price"     => (int) $row["item_price"]
                 ];
             }
         }
@@ -57,78 +64,115 @@ class MenuController
         foreach ($foods as &$food) {
             $food["extras"] = array_values($food["extras"]);
         }
+
         unset($food);
 
         $result = array_values($foods);
 
         header('Content-Type: application/json');
+
         echo json_encode($result);
     }
 
-    public function makeOrUpdateMenu()
+    /**
+     * Saves or Update a menu
+     * 
+     * Will save a new menu into the database
+     * or update a menu if there's a same menu
+     * inside of the database if the id is the same
+     * 
+     * @return void
+     * @throws PDOException if fails
+     */
+    public function makeOrUpdateMenu() : void 
     {
         header("Content-Type: application/json");
 
-        $json = file_get_contents("php://input");
-        $data = json_decode($json, true);
-
-        $id = $data['id'];
-        $name = $data['name'];
-        $price = $data['price'];
+        $json       = file_get_contents("php://input");
+        $data       = json_decode($json, true);
+        $id         = $data['id'];
+        $name       = $data['name'];
+        $price      = $data['price'];
         $categoryId = Menu::getCategoryId($data['foodtype']);
-        $stock = $data['stock'];
-        $extras = $data['extras'];
+        $stock      = $data['stock'];
+        $extras     = $data['extras'];
 
-        if ($id === "" || $id === null) {
+        if (($id === "") || 
+            ($id === null)) {
             $id = Uuid::uuid4()->toString();
         }
 
-        Menu::saveMenu(array("id"=>$id, "name"=>$name, "category_id"=>$categoryId, "price"=>$price, "stock"=>$stock));
+        Menu::saveMenu(array(
+            "id"          => $id, 
+            "name"        => $name, 
+            "category_id" => $categoryId, 
+            "price"       => $price, 
+            "stock"       => $stock
+        ));
 
         foreach($extras as $extra) {
-            $extra_id = $extra['id'];
-            $extra_title = $extra['title'];
-            $extra_type = $extra['extrasType'];
-            $extra_items = $extra['items'];
+            $extraId    = $extra['id'];
+            $extraTitle = $extra['title'];
+            $extraType  = $extra['extrasType'];
+            $extraItems = $extra['items'];
 
-            if ($extra_id === "" || $extra_id === null) {
-                $extra_id = Uuid::uuid4()->toString();
+            if ($extraId === "" || $extraId === null) {
+                $extraId = Uuid::uuid4()->toString();
             } 
 
-            Menu::saveMenuExtras(array("id"=>$extra_id, "food_id"=>$id, "title"=>$extra_title, "type"=>$extra_type));
+            Menu::saveMenuExtras(array(
+                "id"      => $extraId, 
+                "food_id" => $id, 
+                "title"   => $extraTitle, 
+                "type"    => $extraType));
 
-            foreach($extra_items as $item) {
-                $items_id = $item['id'];
-                $items_label = $item['label'];
-                $items_price = $item['price'];
+            foreach($extraItems as $item) {
+                $itemsId    = $item['id'];
+                $itemsLabel = $item['label'];
+                $itemsPrice = $item['price'];
 
-                if ($items_id === "" || $items_id === null) {
-                    $items_id = Uuid::uuid4()->toString();
+                if (($itemsId === "") || 
+                    ($itemsId === null)) {
+                    $itemsId = Uuid::uuid4()->toString();
                 }
 
-                Menu::saveMenuExtrasItems(array("id"=>$items_id, "extras_id"=>$extra_id, "label"=>$items_label, "price"=>$items_price));
+                Menu::saveMenuExtrasItems(array(
+                    "id"        => $itemsId, 
+                    "extras_id" => $extraId, 
+                    "label"     => $itemsLabel, 
+                    "price"     => $itemsPrice
+                ));
             }
         }
         
         header("Content-Type: application/json");
+
         echo json_encode([
             "success" => true,
         ]);
     }
 
-    public function orderMenu()
+    /**
+     * Order Menu
+     * 
+     * Will update the stock based on the amount of order
+     * and saves the order history into the database
+     * 
+     * @return void
+     * @throws PDOException if fails
+     */
+    public function orderMenu() : void
     {
         header("Content-Type: application/json");
 
-        $json = file_get_contents("php://input");
+        $json   = file_get_contents("php://input");
         $orders = json_decode($json, true);
 
         foreach ($orders as $order) {
-
             Menu::saveHistoryOrder([
-                "id" => Uuid::uuid4()->toString(),
-                "food_id" => $order["id"],
-                "quantity" => $order["quantity"]
+                "id"        => Uuid::uuid4()->toString(),
+                "food_id"   => $order["id"],
+                "quantity"  => $order["quantity"]
             ]);
 
             Menu::updateMenuStock($order);
@@ -139,12 +183,21 @@ class MenuController
         ]);
     }
 
-    public function deleteMenu()
+    /** 
+     * Delete Menu
+     * 
+     * Will remove a menu completely off from the database
+     * using the foodId
+     * 
+     * @return void
+     * @throws PDOException if fails
+     */
+    public function deleteMenu() : void
     {
         header("Content-Type: application/json");
 
         $json = file_get_contents("php://input");
-        $id = json_decode($json, true); 
+        $id   = json_decode($json, true); 
 
         Menu::deleteMenu($id);
 

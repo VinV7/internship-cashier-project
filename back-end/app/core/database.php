@@ -17,12 +17,13 @@ class Database
             return self::$connection;
         }
 
-        $dsn = sprintf(
+        $dsn    = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', 
             $config['host'],
             $config['port'],
             $config['database']
         );
+        
         try {
             self::$connection = new PDO(
                 $dsn,
